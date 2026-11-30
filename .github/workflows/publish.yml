@@ -45,25 +45,18 @@ env:
   RELEASE_TARGET: ${{ github.event.repository.default_branch }}
 
 jobs:
-  require_source:
-    name: Check publication inputs
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      !inputs.publish_packages && !inputs.publish_nix_cache &&
-      inputs.build_run == '' && inputs.nix_cache_from_run == ''
-    runs-on: ubuntu-24.04
-    steps:
-      - run: |
-          echo 'Provide a build_run or nix_cache_from_run to republish artifacts.' >&2
-          exit 1
-
   publish:
     name: Publish package repositories and images
-    if: inputs.publish_packages || inputs.build_run != ''
-    runs-on: ubuntu-24.04
-    outputs:
-      source_run: ${{ steps.source.outputs.source_run }}
+    if: >-
+      inputs.publish_packages || inputs.build_run != '' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.publish_nix_cache && inputs.nix_cache_from_run == '')
+    runs-on: ubuntu-24.04-arm
     steps:
+      - name: Check publication inputs
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish_packages && inputs.build_run == ''
+        run: |
+          echo 'Provide a build_run or nix_cache_from_run to republish artifacts.' >&2
+          exit 1
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -81,7 +74,6 @@ jobs:
             # job succeeds, while the overall workflow is still running.
             printf "build_sha=%s\nsource_run=%s\n" "$GITHUB_SHA" "$GITHUB_RUN_ID" >> "$GITHUB_ENV"
             echo "same_run=true" >> "$GITHUB_OUTPUT"
-            echo "source_run=$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           [[ "$run_id" =~ ^[0-9]+$ ]]
@@ -94,10 +86,9 @@ jobs:
           ' <<< "$build" >/dev/null
           # A publishing failure can be retried using the completed build job.
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" |
-            jq -e 'any(.jobs[]; .name == "build" and .conclusion == "success")' >/dev/null
+            jq -e 'any(.jobs[]; (.name == "build" or .name == "Collect and verify artifacts") and .conclusion == "success")' >/dev/null
           build_sha=$(jq -r .head_sha <<< "$build")
           printf "build_sha=%s\nsource_run=%s\n" "$build_sha" "$run_id" >> "$GITHUB_ENV"
-          echo "source_run=$run_id" >> "$GITHUB_OUTPUT"
           gh run download "$run_id" --name zhiyu-package-repositories-input --dir out/pkgs
           gh run download "$run_id" --name zhiyu-images --dir out/image-archive
 
@@ -237,29 +228,20 @@ jobs:
           sudo apt-get install -y createrepo-c
           scripts/publish-fedora-rpms.sh out/fedora-rpms "$build_sha"
 
-  void_publish:
-    name: Sign and publish Void packages
-    needs: publish
-    runs-on: ubuntu-24.04-arm
-    permissions:
-      actions: read
-      contents: write
-    steps:
       - name: Download verified Void packages
         id: void_source
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN: ${{ needs.publish.outputs.source_run }}
         run: |
           set -euo pipefail
-          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/artifacts?name=zhiyu-void-aarch64" --jq '[.artifacts[] | select(.expired == false)] | length')
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$source_run/artifacts?name=zhiyu-void-aarch64" --jq '[.artifacts[] | select(.expired == false)] | length')
           if [[ "$count" == 0 ]]; then
             echo '::notice::No verified Void artifact in this build (legacy run).'
             echo 'available=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           test "$count" = 1
-          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --name zhiyu-void-aarch64 --dir repo
+          gh run download "$source_run" --repo "$GITHUB_REPOSITORY" --name zhiyu-void-aarch64 --dir repo
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path

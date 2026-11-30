@@ -235,8 +235,9 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  # Keep job ID/name 'build' for existing publish.yml manual retry checks.
+  # Keep the job ID for existing dependency references; this is the matrix fan-in.
   build:
+    name: Collect and verify artifacts
     needs: [common, packages]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 90
