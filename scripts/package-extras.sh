@@ -38,7 +38,7 @@ meson compile -C "$build/sensh" -j"${JOBS:-1}"
 DESTDIR="$stage/sensh" meson install -C "$build/sensh" --no-rebuild
 if [[ $DISTRO == void ]]; then unset PKG_CONFIG_PATH CFLAGS LDFLAGS; fi
 install -Dm644 "$sensh/COPYING" "$stage/sensh/usr/share/licenses/sensh/COPYING"
-scripts/stage-license-notices.sh "$stage/sensh" sensh
+bash scripts/stage-license-notices.sh "$stage/sensh" sensh
 sensh_version=$(meson introspect "$build/sensh" --projectinfo | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
 PKG_NAME=sensh PKG_VERSION="$sensh_version" PKG_LICENSE=GPL-3.0-or-later \
     PKG_DESC='Qualcomm Sensor Core diagnostic shell' PKG_XBPS_QRTR=1 \

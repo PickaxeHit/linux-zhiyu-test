@@ -15,13 +15,17 @@ for name in qmic qrtr qbootctl hexagonrpcd; do
     git -C "$src" checkout --detach "$commit"
     test "$(git -C "$src" rev-parse HEAD)" = "$commit"
     # The AUR hexagonrpcd PKGBUILD declares any although it builds ELF.
-    # Preserve upstream sources and checksums; only fix package arch/release.
-    printf '\narch=(aarch64)\npkgrel=%s\n' "${PKG_REVISION:-1}" >> "$src/PKGBUILD"
+    # Preserve upstream sources and checksums; only fix package arch/release and suppress debug subpackages.
+    printf '\narch=(aarch64)\npkgrel=%s\noptions+=(!debug)\n' "${PKG_REVISION:-1}" >> "$src/PKGBUILD"
     chown -R zhiyu-aur:zhiyu-aur "$src"
     runuser -u zhiyu-aur -- env HOME=/home/zhiyu-aur PKGDEST="$work/packages" PKGEXT=.pkg.tar.zst bash -ec 'cd "$1"; makepkg --nodeps --noconfirm --cleanbuild' _ "$src"
     shopt -s nullglob
-    packages=("$work/packages/$name"-*.pkg.tar.zst)
-    [[ ${#packages[@]} == 1 ]]
+    packages=("$work/packages/$name"-[0-9]*.pkg.tar.zst)
+    if [[ ${#packages[@]} != 1 ]]; then
+        printf 'Expected one runtime package for %s, got %s\n' "$name" "${#packages[@]}" >&2
+        printf '  %s\n' "$work/packages/"*.pkg.tar.zst >&2
+        exit 1
+    fi
     if [[ $name == qmic || $name == qrtr ]]; then
         pacman -U --noconfirm "${packages[0]}"
     fi
