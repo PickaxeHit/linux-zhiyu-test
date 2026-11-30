@@ -300,8 +300,8 @@ jobs:
           if gh release view "$tag" --repo "$PACKAGE_REPOSITORY" > /dev/null 2>&1; then
             gh release download "$tag" --repo "$PACKAGE_REPOSITORY" --pattern repo-public.pem --dir "$RUNNER_TEMP"
             cmp -s "$RUNNER_TEMP/repo-public.pem" repo/repo-public.pem || { echo '::error::Repository signing key mismatch'; exit 1; }
-            # Never overwrite a package filename with different bytes. Keep
-            # older packages and signatures for clients using a cached index.
+            # Never overwrite a package filename with different bytes.
+            # Prune superseded packages only after publishing the new index.
             release_id=$(gh api "repos/$PACKAGE_REPOSITORY/releases/tags/$tag" --jq .id)
             gh api --paginate --slurp "repos/$PACKAGE_REPOSITORY/releases/$release_id/assets?per_page=100" | jq '{assets: add}' > "$RUNNER_TEMP/void-release.json"
             python3 - "$RUNNER_TEMP/void-release.json" <<'PY'
@@ -333,6 +333,17 @@ jobs:
             gh release upload "$tag" repo/manifest.json repo/repo-public.pem repo/SHA256SUMS --clobber --repo "$PACKAGE_REPOSITORY"
             # Publish the signed index only after all referenced files exist.
             gh release upload "$tag" repo/aarch64-repodata --clobber --repo "$PACKAGE_REPOSITORY"
+            # As for APT/Pacman/RPM, keep only the current package set.
+            # Delete old detached signatures together with their packages.
+            while IFS= read -r asset; do
+              case "$asset" in
+                *.xbps|*.xbps.sig2)
+                  if [[ ! -f "repo/$asset" ]]; then
+                    gh release delete-asset "$tag" --repo "$PACKAGE_REPOSITORY" "$asset" --yes
+                  fi
+                  ;;
+              esac
+            done < <(jq -r '.assets[].name' "$RUNNER_TEMP/void-release.json")
             gh release edit "$tag" --repo "$PACKAGE_REPOSITORY" --notes "$notes" --title "Zhiyu Void aarch64 BSP repository" --prerelease=false --latest=false
           else
             gh release create "$tag" --repo "$PACKAGE_REPOSITORY" --target "$package_target" \

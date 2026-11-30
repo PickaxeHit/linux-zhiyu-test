@@ -9,6 +9,7 @@ case $DISTRO in
     arch) libdir=lib; versions=(0.7) ;;
     void)
         libdir=lib
+        source scripts/void/version.sh
         upstream=$(xbps-query -R -p pkgver libcamera)
         abi=$(sed -n 's/^libcamera-\([0-9]*\.[0-9]*\).*/\1/p' <<< "$upstream")
         case $abi in 0.7|0.8) versions=("$abi") ;; *) echo "Unsupported Void libcamera ABI: $upstream" >&2; exit 1 ;; esac
@@ -33,6 +34,8 @@ for soname in "${versions[@]}"; do
   DESTDIR="$PWD/$stage" meson install -C "$build" --no-rebuild
   version=$(meson introspect "$build" --projectinfo |
     python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+  xbps_camera_version=
+  if [[ $DISTRO == void ]]; then xbps_camera_version=$(xbps_version "$version"); fi
   LIBCAMERA_SOURCE="$src" bash scripts/stage-license-notices.sh "$stage" libcamera-zhiyu
   PKG_NAME=libcamera-zhiyu PKG_VERSION="$version" \
   PKG_LICENSE='LGPL-2.1-or-later AND GPL-2.0-or-later AND MIT' \
@@ -45,7 +48,7 @@ for soname in "${versions[@]}"; do
   PKG_ARCH_PROVIDES="libcamera libcamera-tools libcamera-ipa" \
   PKG_ARCH_CONFLICTS="libcamera libcamera-tools libcamera-ipa" \
   PKG_ARCH_REPLACES="libcamera libcamera-tools libcamera-ipa" \
-  PKG_XBPS_PROVIDES="libcamera-${version}_${XBPS_REVISION:-${PKG_REVISION:-1}} libcamera-devel-${version}_${XBPS_REVISION:-${PKG_REVISION:-1}}" \
+  PKG_XBPS_PROVIDES="libcamera-${xbps_camera_version} libcamera-devel-${xbps_camera_version}" \
   PKG_XBPS_REPLACES="libcamera>=0 libcamera-devel>=0" \
   PKG_RPM_PROVIDES="libcamera = $version" \
   PKG_RPM_CONFLICTS="libcamera < $version, libcamera > $version" \

@@ -24,7 +24,7 @@
 | 杜比音效 | ❌ | 无法适配 |
 ### 食用方法
 以下镜像和安装步骤适用于 Debian、Arch Linux ARM、Fedora 和 Void。软件包和 Nix 二进制缓存
-默认在本测试仓的 [Releases](https://github.com/PickaxeHit/linux-zhiyu-test/releases) 发布。Build 和 Publish 的 `publish_local` 选项控制软件源与 Nix cache 的发布目标；取消勾选则发布至 [linux-zhiyu-pkgs](https://github.com/PickaxeHit/linux-zhiyu-pkgs)，需要 `PACKAGE_PUBLISH_TOKEN`。签名启动镜像仍发布于源码仓。
+默认在本测试仓的 [Releases](https://github.com/PickaxeHit/linux-zhiyu-test/releases) 发布。Build 和 Publish 的 `publish_local` 选项控制软件源与 Nix cache 的发布目标；取消勾选则发布至 [linux-zhiyu-pkgs](https://github.com/PickaxeHit/linux-zhiyu-pkgs)，需要 `PACKAGE_PUBLISH_TOKEN`。签名启动镜像仍发布于源码仓。Void 软件仓库发布需要持久的 RSA PEM 签名密钥 `VOID_REPO_SIGNING_KEY`。
 NixOS 请使用同一次 [Rootfs Builder 测试构建](https://github.com/PickaxeHit/linux-zhiyu-rootfs-builder-test)
 中的 rootfs 和四张配套镜像。
 
@@ -62,13 +62,3 @@ NixOS 请使用同一次 [Rootfs Builder 测试构建](https://github.com/Pickax
 https://github.com/yzddmr6/xiaomipad-8pro-mainline
 
 https://github.com/KunBuFenZi/progt13-ubuntu
-
-## Void Linux BSP (aarch64 glibc)
-
-`./build.sh packages --distro void` builds XBPS packages in the official Void glibc-full OCI image after `./build.sh images`. Void is included in the four-distro `all` target and the shared **Build images and packages** workflow. The shared CI stage is built once; Void packages are installed and linkage-checked in an independent container before publication. The **Publish packages and cache** workflow signs and publishes the fixed `repo-xbps` release alongside the other package repositories, using the selected `publish_local` destination. Publishing requires the persistent RSA PEM Actions secret `VOID_REPO_SIGNING_KEY`; the workflow rejects an unexpected change to an existing repository public key. Older package files are retained while the signed index is updated last. Verify the key independently before trusting the remote repository. For this repository's default publication target:
-
-```ini
-repository=https://github.com/PickaxeHit/linux-zhiyu-test/releases/download/repo-xbps/
-```
-
-The package set includes four kernel/firmware/image packages, the ABI-matched libcamera replacement (including GStreamer), QRTR, sensh, hexagonrpc, zhiyu-sensord, qcom-va-driver and qbootctl. The latter is built from the pinned upstream revision in deps/deps.json and is installed without enabling services or writing boot slots. The runit services are installed but not enabled. On the tablet, enable dbus and the three services with links from /etc/sv to /var/service. Disable iio-sensor-proxy if it would compete for the same D-Bus name. The image package never flashes partitions on installation: after checking the matching package set, explicitly run `sudo /usr/libexec/zhiyu/update-boot-images.sh` on the tablet. CI checks package installation and dynamic linkage, not actual tablet hardware or sleep/resume.

@@ -73,7 +73,6 @@ jobs:
     timeout-minutes: 300
     outputs:
       revision: ${{ steps.revision.outputs.value }}
-      xbps_revision: ${{ steps.revision.outputs.xbps }}
     env:
       KERNEL_CCACHE: 1
       CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
@@ -103,8 +102,6 @@ jobs:
           value="$(TZ=Asia/Shanghai date +%Y%m%d).$((GITHUB_RUN_ID * 1000 + GITHUB_RUN_ATTEMPT))"
           echo "value=$value" >> "$GITHUB_OUTPUT"
           echo "PKG_REVISION=$value" >> "$GITHUB_ENV"
-          # XBPS revisions must be integers; seconds since 2020 are monotonic and fit in a signed int.
-          echo "xbps=$(($(date +%s) - 1577836800))" >> "$GITHUB_OUTPUT"
       - name: Resolve dependency lock once
         run: |
           if [[ "$STRICT_LOCK" != true ]]; then python3 scripts/deps.py lock --missing; fi
@@ -188,7 +185,6 @@ jobs:
       PKG_REVISION: ${{ needs.common.outputs.revision }}
       STRICT_LOCK: ${{ (github.event_name == 'workflow_dispatch' && inputs.strict_lock) }}
       DISTRO: ${{ matrix.distro }}
-      XBPS_REVISION: ${{ needs.common.outputs.xbps_revision }}
     steps:
       - uses: actions/checkout@v4
         with:

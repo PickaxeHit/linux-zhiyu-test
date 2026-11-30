@@ -4,9 +4,8 @@ set -euo pipefail
 stage=$(realpath "${1:?stage}")
 out=$(realpath -m "${2:?output}")
 name=${PKG_NAME:?}
-version=$(printf '%s' "${PKG_VERSION:?}" | tr -- '-+' '.p')
-revision=${XBPS_REVISION:-${PKG_REVISION:-1}}
-[[ $revision =~ ^[1-9][0-9]*$ ]] || { echo 'XBPS revision must be a positive integer' >&2; exit 1; }
+source scripts/void/version.sh
+version=$(xbps_version "${PKG_VERSION:?}")
 [[ $(xbps-uhelper arch) == aarch64 ]] || exit 1
 mkdir -p "$out"
 work=$(mktemp -d)
@@ -18,7 +17,7 @@ if [[ $name == hexagonrpc ]]; then
 fi
 meta=$(python3 scripts/void/elf-deps.py "$work" && printf "END\n")
 mapfile -t fields <<< "$meta"
-args=(-A aarch64 -n "${name}-${version}_${revision}"
+args=(-A aarch64 -n "${name}-${version}"
       -s "${PKG_DESC:-$name}" -l "${PKG_LICENSE:?}" -m 'Zhiyu CI <ci@localhost>'
       -H 'https://github.com/PickaxeHit/linux-zhiyu'
       --source-revisions "$(git rev-parse HEAD)")
