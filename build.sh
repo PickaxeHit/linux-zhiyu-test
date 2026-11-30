@@ -65,7 +65,7 @@ Usage: ./build.sh [target] [--distro debian|arch|fedora|void|all]
   manifest         Record source and output checksums
   all              Build images, all distro packages and archive
   check            Validate dependency manifest
-Void is opt-in: --distro void; all retains the existing three-distro matrix.
+The all selection builds Debian, Arch Linux ARM, Fedora and Void.
 CONTAINER_ENGINE=auto|podman|docker; CONTAINER_PULL=missing|always|never
 STRICT_LOCK=true requires committed dependency pins and recorded environment
 HELP
@@ -97,7 +97,7 @@ packages() {
         scripts/stage-kernel.sh
     fi
     local selection=() d
-    if [[ $distro == all ]]; then selection=(debian arch fedora); else selection=("$distro"); fi
+    if [[ $distro == all ]]; then selection=(debian arch fedora void); else selection=("$distro"); fi
     for d in "${selection[@]}"; do scripts/run-package-container.sh "$d"; done
 }
 if [[ ${STRICT_LOCK:-false} == true ]]; then

@@ -45,7 +45,7 @@ for soname in "${versions[@]}"; do
   PKG_ARCH_PROVIDES="libcamera libcamera-tools libcamera-ipa" \
   PKG_ARCH_CONFLICTS="libcamera libcamera-tools libcamera-ipa" \
   PKG_ARCH_REPLACES="libcamera libcamera-tools libcamera-ipa" \
-  PKG_XBPS_PROVIDES="libcamera-${version}_${PKG_REVISION:-1} libcamera-devel-${version}_${PKG_REVISION:-1}" \
+  PKG_XBPS_PROVIDES="libcamera-${version}_${XBPS_REVISION:-${PKG_REVISION:-1}} libcamera-devel-${version}_${XBPS_REVISION:-${PKG_REVISION:-1}}" \
   PKG_XBPS_REPLACES="libcamera>=0 libcamera-devel>=0" \
   PKG_RPM_PROVIDES="libcamera = $version" \
   PKG_RPM_CONFLICTS="libcamera < $version, libcamera > $version" \

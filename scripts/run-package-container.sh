@@ -74,7 +74,7 @@ if [[ $DISTRO == void ]]; then
     entryargs=(-ec 'xbps-install -Suy xbps; xbps-install -Suy; xbps-install -y bash; exec /bin/bash scripts/container-entry.sh')
 fi
 "$engine" run --rm --pull=never --platform linux/arm64 --user 0:0 \
-    -e DISTRO -e BUILD_KERNEL -e BUILD_USERSPACE -e PKG_REVISION -e JOBS -e STRICT_LOCK \
+    -e DISTRO -e BUILD_KERNEL -e BUILD_USERSPACE -e PKG_REVISION -e XBPS_REVISION -e JOBS -e STRICT_LOCK \
     -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e HOST_MAPPED_ROOT="$mapped" \
     -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e 'GIT_CONFIG_VALUE_0=*' \
     --volume "$volume" --workdir /work --entrypoint "$entrypoint" "$id" "${entryargs[@]}"
@@ -95,7 +95,7 @@ if [[ $BUILD_USERSPACE == true ]]; then
     expected=2; [[ $DISTRO != arch && $DISTRO != void ]] || expected=1
     [[ ${#cam[@]} -eq $expected && ${#sensor[@]} -eq 1 ]] || { echo 'Missing camera or sensor package' >&2; exit 1; }
     if [[ $DISTRO == void ]]; then
-        for name in sensh hexagonrpc zhiyu-qrtr qcom-va-driver; do files=("$result"/"$name"-*$pattern); [[ ${#files[@]} -eq 1 ]] || exit 1; done
+        for name in sensh hexagonrpc zhiyu-qrtr qcom-va-driver qbootctl; do files=("$result"/"$name"-*$pattern); [[ ${#files[@]} -eq 1 ]] || exit 1; done
     fi
     if [[ $DISTRO == fedora ]]; then
         for name in sensh hexagonrpc; do files=("$result"/"$name"-*$pattern); [[ ${#files[@]} -eq 1 ]] || exit 1; done
@@ -106,7 +106,7 @@ if [[ $BUILD_KERNEL == true ]]; then
 fi
 if [[ $BUILD_USERSPACE == true ]]; then
     rm -f "$dest"/libcamera-zhiyu*$pattern "$dest"/zhiyu-sensord*$pattern
-    if [[ $DISTRO == void ]]; then rm -f "$dest"/{sensh,hexagonrpc,zhiyu-qrtr,qcom-va-driver}-*$pattern; fi
+    if [[ $DISTRO == void ]]; then rm -f "$dest"/{sensh,hexagonrpc,zhiyu-qrtr,qcom-va-driver,qbootctl}-*$pattern; fi
     if [[ $DISTRO == fedora ]]; then rm -f "$dest"/sensh-*$pattern "$dest"/hexagonrpc-*$pattern; fi
 fi
 mv "${packages[@]}" "$dest/"

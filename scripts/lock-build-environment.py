@@ -13,7 +13,7 @@ VERSION = re.compile(r'^rustc (\d+\.\d+\.\d+)\b')
 def capture(manifest):
     result = {'images': {}, 'packages': {}}
     envs = manifest['package_environments']
-    for distro in ('debian','arch','fedora'):
+    for distro in ('debian','arch','fedora','void'):
         families = [k for k in envs if k.startswith(distro + '/')]
         if not families:
             raise ValueError(f'Missing {distro} environment')
@@ -41,7 +41,7 @@ def capture(manifest):
     version = VERSION.match(manifest.get('host_toolchain', {}).get('rustc',''))
     if not version or not manifest.get('kernel'):
         raise ValueError('Use a complete build manifest with kernel and Rust provenance')
-    if not {d+'/'+f for d in ('debian','arch','fedora') for f in ('kernel','userspace')}.issubset(envs):
+    if not {d+'/'+f for d in ('debian','arch','fedora','void') for f in ('kernel','userspace')}.issubset(envs):
         raise ValueError('Use a complete build manifest containing both package families')
     result['rust'] = version.group(1)
     return result
@@ -56,7 +56,7 @@ if __name__ == '__main__':
         data = capture(json.loads(args.manifest.read_text()))
         if args.kernel_only_manifest:
             extra = json.loads(args.kernel_only_manifest.read_text())['package_environments']
-            for d in ('debian','arch','fedora'):
+            for d in ('debian','arch','fedora','void'):
                 record=extra[d+'/kernel']
                 if (record.get('install_profile','kernel') != 'kernel' or d+'/userspace' in extra or
                         data['images'][d] not in record['repo_digests']):
