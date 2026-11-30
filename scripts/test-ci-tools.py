@@ -44,19 +44,15 @@ class Tests(unittest.TestCase):
                 p=Path(t); results=p/'results'; out=p/'out'
                 for d,(folder,suffix,count) in ci.DISTROS.items():
                     dst=results/d/folder; dst.mkdir(parents=True)
-                    names=['linux-zhiyu-'+n for n in ('modules','headers','firmware','images')] if k else []
-                    if u:
-                        names+=['libcamera-zhiyu-0.7','zhiyu-sensord']
-                        if d not in ('arch','void'): names+=['libcamera-zhiyu-0.8']
-                        if d=='fedora': names+=['sensh-1','hexagonrpc-1']
-                        if d=='void': names+=['sensh-1','hexagonrpc-1','zhiyu-qrtr-1','qcom-va-driver-1','qbootctl-1']
+                    sep = '_' if d == 'debian' else '-'
+                    names = [name+sep+str(i) for name,count in ci.expected(d,k,u).items() for i in range(count)]
                     for n in names: (dst/(n+suffix)).write_text('test')
                     env=results/d/'package-environments'/d; env.mkdir(parents=True)
                     for family,enabled in [('kernel',k),('userspace',u)]:
                         if enabled:
                             (env/(family+'.json')).write_text(json.dumps({'package_revision':'1','deps_sha256':'abc', 'stage_id':'stage 1','header_smoke_test':'passed'}))
                 ci.collect(results,out,k,u,'1','abc','stage 1')
-                self.assertEqual(sum(len(list((out/f).iterdir())) for f in ('pkgs','rpms/aarch64','xbps')),16*int(k)+17*int(u))
+                self.assertEqual(sum(len(list((out/f).iterdir())) for f in ('pkgs','rpms/aarch64','xbps')),16*int(k)+sum(x[2] for x in ci.DISTROS.values())*int(u))
                 with self.assertRaises(ValueError): ci.collect(results,p/'wrong',k,u,'2','abc','stage 1')
 
     @unittest.skipUnless(shutil.which('zstd'), 'zstd unavailable')

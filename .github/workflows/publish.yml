@@ -174,24 +174,28 @@ jobs:
                 package_suffix=.deb
                 packages=("$dir"/*.deb)
                 indexes=("$dir/Packages" "$dir/Packages.gz" "$dir/Release")
-                # Debian carries both libcamera ABIs.
                 expected=7
+                policy_distro=debian
                 ;;
               archlinuxarm)
                 tag=repo-pacman
                 package_suffix=.pkg.tar.zst
                 packages=("$dir"/*.pkg.tar.zst)
                 indexes=("$dir/zhiyu.files" "$dir/zhiyu.db")
-                # Arch only carries the 0.7 ABI.
                 expected=6
+                policy_distro=arch
                 ;;
             esac
-            test "${#packages[@]}" -eq "$expected"
+            if git show "$build_sha:deps/package-sources.json" > "$RUNNER_TEMP/package-sources.json" 2>/dev/null; then
+              python3 scripts/package_set.py "$policy_distro" "$dir" --kernel --userspace --policy "$RUNNER_TEMP/package-sources.json"
+            else
+              test "${#packages[@]}" -eq "$expected"
+            fi
             # Rolling repository tags are created on the default branch, not on
             # an older build SHA (GITHUB_TOKEN cannot always create such refs).
             case "$distro" in
               debian) label=Debian ;;
-              archlinuxarm) label='Arch Linux ARM' ;;
+              archlinuxarm) label='Arch Linux Port' ;;
             esac
             notes="Lenovo TB378FC package repository for $label. Build commit: $build_sha. Use this Release download URL as the repository base."
             if gh release view "$tag" --repo "$PACKAGE_REPOSITORY" >/dev/null 2>&1; then
@@ -249,7 +253,15 @@ jobs:
           manifest = json.loads((root / "manifest.json").read_text())
           expected = {Path(k).name: v for k, v in manifest["artifacts"].items() if k.startswith("xbps/") and k.endswith(".xbps")}
           actual = {p.name: p for p in root.glob("*.xbps")}
-          assert len(actual) == 11 and actual.keys() == expected.keys(), "Void package set mismatch"
+          assert actual.keys() == expected.keys(), "Void package set mismatch"
+          policy = manifest.get("package_sources")
+          if policy:
+              import sys
+              sys.path.insert(0, "scripts")
+              from package_set import validate
+              validate("void", list(actual.values()), True, True)
+          else:
+              assert len(actual) == 11, "Legacy Void package set mismatch"
           for name, path in actual.items():
               with path.open("rb") as stream:
                   assert hashlib.file_digest(stream, "sha256").hexdigest() == expected[name]["sha256"], name

@@ -23,7 +23,7 @@
 | 磁吸键盘 | ❌ | 未适配，无法测试 |
 | 杜比音效 | ❌ | 无法适配 |
 ### 食用方法
-以下镜像和安装步骤适用于 Debian、Arch Linux ARM、Fedora 和 Void。软件包和 Nix 二进制缓存
+以下镜像和安装步骤适用于 Debian、Arch Linux Port、Fedora 和 Void。软件包和 Nix 二进制缓存
 默认在本测试仓的 [Releases](https://github.com/PickaxeHit/linux-zhiyu-test/releases) 发布。Build 和 Publish 的 `publish_local` 选项控制软件源与 Nix cache 的发布目标；取消勾选则发布至 [linux-zhiyu-pkgs](https://github.com/PickaxeHit/linux-zhiyu-pkgs)，需要 `PACKAGE_PUBLISH_TOKEN`。签名启动镜像仍发布于源码仓。Void 软件仓库发布需要持久的 RSA PEM 签名密钥 `VOID_REPO_SIGNING_KEY`。
 NixOS 请使用同一次 [Rootfs Builder 测试构建](https://github.com/PickaxeHit/linux-zhiyu-rootfs-builder-test)
 中的 rootfs 和四张配套镜像。
@@ -58,6 +58,8 @@ NixOS 请使用同一次 [Rootfs Builder 测试构建](https://github.com/Pickax
 3. linux端具有root权限，具有读写任意分区（以及RPMB区块）的能力，谨防恶意软件与误操作
 4. 系统内安装有`qbootctl`，仅用于标记启动成功。在[PR#7](https://github.com/linux-msm/qbootctl/pull/7)或相关PR合并并同步至发行版前，请勿使用`qbootctl -s`切换槽位
 5. 若使用过程中出现严重问题请及时反馈
+### 软件包来源
+发行版已有的软件包优先使用发行版提供的版本。BSP 自维护软件的源码版本由 `deps/deps.json` 锁定，Arch AUR 打包定义由 `deps/aur-lock.json` 锁定；具体分配见 `deps/package-sources.json`。Arch 软件包在签名的 Arch Port AArch64 bootstrap 容器中构建。
 ### 参考项目
 https://github.com/yzddmr6/xiaomipad-8pro-mainline
 

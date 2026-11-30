@@ -73,9 +73,7 @@ rec {
       "-Dvulkan_vpp=disabled"
     ];
   };
-  hexagonrpc = pkgs.hexagonrpc.overrideAttrs {
-    inherit (sources.hexagonrpc) src version;
-  };
+  inherit (pkgs) hexagonrpc;
   sensh = pkgs.stdenv.mkDerivation {
     pname = "sensh";
     inherit (sources.sensh) src version;

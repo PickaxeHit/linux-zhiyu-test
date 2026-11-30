@@ -6,18 +6,23 @@ export BUILD_ROOT="out/build/packages/$DISTRO" STAGE_ROOT="stage/packages/$DISTR
 mkdir -p "$BUILD_ROOT" "$STAGE_ROOT"
 case $DISTRO in
     debian) libdir=lib/aarch64-linux-gnu; versions=(0.7 0.8) ;;
-    arch) libdir=lib; versions=(0.7) ;;
+    arch)
+        libdir=lib
+        upstream=$(LC_ALL=C pacman -Si libcamera | awk '/^Version[[:space:]]*:/ {print $3; exit}')
+        abi=$(sed -nE 's/^([0-9]+:)?([0-9]+\.[0-9]+).*/\2/p' <<< "$upstream")
+        case $abi in 0.7|0.8) versions=("$abi") ;; *) echo "Unsupported Arch libcamera ABI: $upstream" >&2; exit 1 ;; esac
+        ;;
     void)
         libdir=lib
         source scripts/void/version.sh
         upstream=$(xbps-query -R -p pkgver libcamera)
         abi=$(sed -n 's/^libcamera-\([0-9]*\.[0-9]*\).*/\1/p' <<< "$upstream")
         case $abi in 0.7|0.8) versions=("$abi") ;; *) echo "Unsupported Void libcamera ABI: $upstream" >&2; exit 1 ;; esac
-        scripts/package-void-extras.sh
         ;;
-    fedora) libdir=lib64; versions=(0.7 0.8); scripts/package-fedora-extras.sh ;;
+    fedora) libdir=lib64; versions=(0.7 0.8) ;;
     *) exit 2 ;;
 esac
+scripts/package-extras.sh
 lc_options=(-Dwerror=false -Dqcam=enabled -Dpipelines=simple -Dgstreamer=disabled -Dpycamera=disabled -Ddocumentation=disabled -Dcam=enabled -Dv4l2=enabled -Dtest=false)
 if [[ $DISTRO == void ]]; then
     lc_options=("${lc_options[@]/-Dgstreamer=disabled/-Dgstreamer=enabled}")
@@ -57,11 +62,7 @@ done
 
 rm -rf "$STAGE_ROOT/zhiyu-sensord"
 mkdir -p "$BUILD_ROOT"
-if [[ $DISTRO == fedora || $DISTRO == void ]]; then
-    make -C sensors -B TARGET="$PWD/$BUILD_ROOT/sensord" CPPFLAGS='-DSENSH=\"/usr/bin/sensh\"'
-else
-    make -C sensors -B TARGET="$PWD/$BUILD_ROOT/sensord"
-fi
+make -C sensors -B TARGET="$PWD/$BUILD_ROOT/sensord" CPPFLAGS='-DSENSH=\"/usr/bin/sensh\"'
 # zhiyu-sensord, not sensord: lm_sensors owns /usr/bin/sensord and
 # its unit, and pacman refuses to overwrite another package's files.
 install -Dm755 "$BUILD_ROOT/sensord" "$STAGE_ROOT/zhiyu-sensord"/usr/bin/zhiyu-sensord
@@ -82,8 +83,8 @@ bash scripts/stage-license-notices.sh "$STAGE_ROOT/zhiyu-sensord" zhiyu-sensord
 PKG_NAME=zhiyu-sensord PKG_LICENSE=GPL-2.0-or-later \
 PKG_VERSION=1.0.0 \
 PKG_DESC="SensorProxy daemon backed by sensh/SNS Client" \
-PKG_DEB_DEPENDS="libc6, libglib2.0-0t64, kmod" \
-PKG_ARCH_DEPENDS="glibc glib2 kmod" \
+PKG_DEB_DEPENDS="libc6, libglib2.0-0t64, kmod, sensh, hexagonrpcd" \
+PKG_ARCH_DEPENDS="glibc glib2 kmod sensh hexagonrpcd" \
 PKG_XBPS_DEPENDS="sensh>=0 hexagonrpc>=0 kmod>=0 dbus>=0 runit>=0 coreutils>=0" \
 PKG_RPM_REQUIRES="sensh, kmod" \
 scripts/emit-package.sh "$STAGE_ROOT/zhiyu-sensord" "$PACKAGE_OUT"

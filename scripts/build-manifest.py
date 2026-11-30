@@ -53,6 +53,8 @@ if os.environ.get('GITHUB_RUN_ID'):
         'run_id': os.environ['GITHUB_RUN_ID'],
         'run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT'),
     }
+result['package_sources'] = json.loads(Path('deps/package-sources.json').read_text())
+result['aur_lock'] = json.loads(Path('deps/aur-lock.json').read_text())
 result['package_environments'] = {
     str(f.relative_to(out/'package-environments').with_suffix('')): json.loads(f.read_text())
     for f in sorted((out/'package-environments').glob('*/*.json'))

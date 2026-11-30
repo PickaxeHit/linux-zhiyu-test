@@ -18,7 +18,10 @@ if [[ $BUILD_KERNEL == true ]]; then
     scripts/smoke-test-headers.sh
     scripts/package-staged-kernel.sh
 fi
-if [[ $BUILD_USERSPACE == true ]]; then scripts/package-userspace.sh; fi
+if [[ $BUILD_USERSPACE == true ]]; then
+    scripts/package-userspace.sh
+    if [[ $DISTRO == arch ]]; then cp /tmp/zhiyu-aur-output/*.pkg.tar.zst "$PACKAGE_OUT/"; fi
+fi
 if [[ $DISTRO == fedora ]]; then
     mv "$PACKAGE_OUT"/aarch64/*.rpm "$PACKAGE_OUT/"
     rmdir "$PACKAGE_OUT/aarch64"

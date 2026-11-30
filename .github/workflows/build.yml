@@ -24,11 +24,11 @@ on:
   workflow_dispatch:
     inputs:
       kernel:
-        description: Build the kernel and signed boot images for Debian, Arch Linux ARM, Fedora and Void
+        description: Build the kernel and signed boot images for Debian, Arch Linux Port, Fedora and Void
         type: boolean
         default: true
       packages:
-        description: Build userspace packages for Debian, Arch Linux ARM, Fedora and Void
+        description: Build userspace packages for Debian, Arch Linux Port, Fedora and Void
         type: boolean
         default: true
       nix:
@@ -208,7 +208,14 @@ jobs:
       - name: Restore common package stage
         if: (github.event_name == 'push' || inputs.kernel)
         run: scripts/ci-restore-common.sh stage
+      - name: Install Arch Port bootstrap tools
+        if: matrix.distro == 'arch'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libarchive-tools zstd gnupg
       - name: Build selected distro packages
+        env:
+          ARCH_PORT_KEY_FINGERPRINT: ${{ vars.ARCH_PORT_KEY_FINGERPRINT }}
         run: scripts/run-package-container.sh "$DISTRO"
       - name: Collect package files and provenance
         run: |

@@ -20,6 +20,16 @@ def capture(manifest):
         digests = None
         for family in families:
             record = envs[family]
+            if distro == 'arch' and record.get('arch_port_bootstrap'):
+                b = record['arch_port_bootstrap']
+                candidates = {f"arch-port:{b['date']}:{b['sha256']}"}
+                digests = candidates if digests is None else digests & candidates
+                profile = record.get('install_profile', 'userspace')
+                key = distro+'/'+profile
+                if key in result['packages'] and result['packages'][key] != record['installed_packages']:
+                    raise ValueError(f'{key}: conflicting package inventories')
+                result['packages'][key] = record['installed_packages']
+                continue
             repo = record['image'].split('@')[0]
             # Drop tag only from the last path component, not a registry port.
             base, sep, leaf = repo.rpartition('/')
@@ -59,7 +69,7 @@ if __name__ == '__main__':
             for d in ('debian','arch','fedora','void'):
                 record=extra[d+'/kernel']
                 if (record.get('install_profile','kernel') != 'kernel' or d+'/userspace' in extra or
-                        data['images'][d] not in record['repo_digests']):
+                        data['images'][d] not in (record['repo_digests'] + ([f"arch-port:{record['arch_port_bootstrap']['date']}:{record['arch_port_bootstrap']['sha256']}"] if record.get('arch_port_bootstrap') else []))):
                     raise ValueError(f'{d}: kernel-only environment must use the same image digest')
                 data['packages'][d+'/kernel']=record['installed_packages']
         target = ROOT/'containers/build-lock.json'

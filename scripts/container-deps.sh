@@ -13,16 +13,34 @@ case ${DISTRO:?} in
             apt-get install -y --no-install-recommends build-essential meson ninja-build git pkg-config \
                 python3-jinja2 python3-ply python3-yaml python3-pip \
                 libudev-dev libdrm-dev libevent-dev libyaml-dev libjpeg-dev libglib2.0-dev \
-                qt6-base-dev libgl-dev libegl-dev libgles-dev libssl-dev
+                qt6-base-dev libgl-dev libegl-dev libgles-dev libssl-dev libqrtr-dev libprotobuf-c-dev protobuf-c-compiler
         fi
         ;;
     arch)
-        # Landlock sandboxing is unavailable in some containers/hosts; pacman
-        # otherwise refuses to open its databases.  Keep signature checks on.
-        sed -i 's/^#DisableSandboxFilesystem/DisableSandboxFilesystem/; s/^#DisableSandboxSyscalls/DisableSandboxSyscalls/' /etc/pacman.conf
-        # Full upgrade, never a partial upgrade; keep package signature checks.
+        # Use only Arch Port repositories, never inherit ALARM repositories.
+        test -f /usr/share/zhiyu/arch-port.key
+        fingerprint=$(cat /usr/share/zhiyu/arch-port.fingerprint)
+        cat > /etc/pacman.conf <<'CONF'
+[options]
+Architecture = auto
+SigLevel = Required DatabaseOptional
+LocalFileSigLevel = Optional
+ParallelDownloads = 5
+DisableSandbox
+
+[core]
+Server = https://arch-linux-repo.drzee.net/arch/$repo/os/$arch
+
+[extra]
+Server = https://arch-linux-repo.drzee.net/arch/$repo/os/$arch
+
+[forge]
+Server = https://arch-linux-repo.drzee.net/arch/$repo/os/$arch
+CONF
         pacman-key --init
-        pacman-key --populate archlinuxarm
+        pacman-key --populate archlinux
+        pacman-key --add /usr/share/zhiyu/arch-port.key
+        pacman-key --lsign-key "$fingerprint"
         pacman -Syu --noconfirm --needed bash coreutils findutils tar gzip xz zstd binutils python util-linux ca-certificates
         if [[ $BUILD_KERNEL == true && $BUILD_USERSPACE != true ]]; then
             pacman -S --noconfirm --needed gcc make
@@ -30,7 +48,8 @@ case ${DISTRO:?} in
         if [[ $BUILD_USERSPACE == true ]]; then
             pacman -S --noconfirm --needed base-devel meson ninja git pkgconf qt6-tools \
                 python-jinja python-ply python-yaml systemd-libs libdrm libevent libyaml \
-                libjpeg-turbo glib2 qt6-base libglvnd mesa openssl
+                libjpeg-turbo glib2 qt6-base libglvnd mesa openssl protobuf-c libva json-c
+            scripts/build-aur.sh
         fi
         ;;
     fedora)
@@ -43,7 +62,7 @@ case ${DISTRO:?} in
                 python3-pyyaml python3-jinja2 python3-ply pkgconf-pkg-config \
                 glib2-devel systemd-devel libdrm-devel libevent-devel libyaml-devel \
                 libjpeg-turbo-devel qt6-qtbase-devel mesa-libEGL-devel mesa-libGL-devel mesa-libGLES-devel \
-                openssl-devel libatomic curl qmic qrtr-devel protobuf-c-devel protobuf-c-compiler
+                openssl-devel libatomic curl qmic qrtr-devel protobuf-c-devel protobuf-c-compiler libva-devel mesa-libgbm-devel libglvnd-devel
         fi
         ;;
     void)

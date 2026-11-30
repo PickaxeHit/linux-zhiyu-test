@@ -88,7 +88,7 @@ class BuildTools(unittest.TestCase):
             base=Path(tmp)
             for name in ('scripts','containers','bin','out/pkgs','deps'):
                 (base/name).mkdir(parents=True)
-            for name in ('scripts/run-package-container.sh','containers/images.json'):
+            for name in ('scripts/run-package-container.sh','scripts/package_set.py','containers/images.json','deps/package-sources.json'):
                 shutil.copy2(ROOT/name,base/name)
             (base/'deps/deps.json').write_text('{}')
             mock=base/'bin/mock-engine'
@@ -110,19 +110,19 @@ elif args[0]=='run':
     d=os.environ['DISTRO']; suffix={'debian':'.deb','arch':'.pkg.tar.zst','fedora':'.rpm'}[d]
     result=Path('out/build/packages')/d/'result'; result.mkdir(parents=True,exist_ok=True)
     for f in result.iterdir(): f.unlink()
+    policy=json.load(open('deps/package-sources.json'))
+    sep='_' if d=='debian' else '-'
     names=[]
-    if os.environ['BUILD_KERNEL']=='true': names += ['linux-zhiyu-'+p+'-1' for p in ('modules','headers','firmware','images')]
+    if os.environ['BUILD_KERNEL']=='true': names += ['linux-zhiyu-'+p+sep+'1' for p in ('modules','headers','firmware','images')]
     if os.environ['BUILD_USERSPACE']=='true':
-        names += ['libcamera-zhiyu-0.7','zhiyu-sensord-1']
-        if d!='arch': names+=['libcamera-zhiyu-0.8']
-        if d=='fedora': names+=['sensh-1','hexagonrpc-1']
+        names += [name+sep+str(i) for name,count in policy[d]['published'].items() for i in range(count)]
     for name in names: (result/(name+suffix)).write_text('mock')
     (result/'installed-packages.txt').write_text('mock\n')
 else: sys.exit(99)
 ''')
             mock.chmod(0o755)
             for engine in ('podman','docker'): (base/'bin'/engine).symlink_to(mock.name)
-            env=dict(os.environ,PATH=str(base/'bin')+':'+os.environ['PATH'],BUILD_KERNEL='false',BUILD_USERSPACE='true',CONTAINER_PULL='always',PKG_REVISION='123')
+            env=dict(os.environ,PATH=str(base/'bin')+':'+os.environ['PATH'],BUILD_KERNEL='false',BUILD_USERSPACE='true',CONTAINER_PULL='always',PKG_REVISION='123',ARCH_IMAGE='repo/mock:arch')
             (base/'out/pkgs/linux-zhiyu-images-older.deb').write_text('keep')
             (base/'out/pkgs/libcamera-zhiyu-stale.deb').write_text('remove')
             for distro,engine in [('debian','docker'),('arch','podman'),('fedora','docker')]:
@@ -132,7 +132,7 @@ else: sys.exit(99)
                 self.assertEqual(metadata['image_id'],'sha256:mock')
             self.assertEqual(len(list((base/'out/pkgs').glob('libcamera-zhiyu*.deb'))),2)
             self.assertEqual(len(list((base/'out/pkgs').glob('libcamera-zhiyu*.pkg.tar.zst'))),1)
-            self.assertEqual(len(list((base/'out/rpms/aarch64').glob('*.rpm'))),5)
+            self.assertEqual(len(list((base/'out/rpms/aarch64').glob('*.rpm'))),6)
             self.assertTrue((base/'out/pkgs/linux-zhiyu-images-older.deb').exists())
             self.assertFalse((base/'out/pkgs/libcamera-zhiyu-stale.deb').exists())
             # Failed/wrong-architecture containers must not replace prior packages.
