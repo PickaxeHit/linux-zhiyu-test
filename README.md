@@ -24,7 +24,7 @@
 | 杜比音效 | ❌ | 无法适配 |
 ### 食用方法
 以下镜像和安装步骤适用于 Debian、Arch Linux ARM 和 Fedora。软件包和 Nix 二进制缓存
-在 [linux-zhiyu-pkgs](https://github.com/PickaxeHit/linux-zhiyu-pkgs) 发布。
+在本测试仓的 [Releases](https://github.com/PickaxeHit/linux-zhiyu-test/releases) 发布，与正式软件源隔离。
 NixOS 请使用同一次 [Rootfs Builder 测试构建](https://github.com/PickaxeHit/linux-zhiyu-rootfs-builder-test)
 中的 rootfs 和四张配套镜像。
 
@@ -65,10 +65,10 @@ https://github.com/KunBuFenZi/progt13-ubuntu
 
 ## Experimental Void Linux BSP (aarch64 glibc)
 
-`./build.sh packages --distro void` builds XBPS packages in the official Void glibc-full OCI image (bootstrapping Bash with /bin/sh) after `./build.sh images`. The existing three-distro `all` target and production publication workflow are unchanged. Void is tested independently by **Build and publish Void BSP (experimental)**, triggered by changes to the Void-specific build files on nix-full or manually. It publishes a signed, fixed prerelease `repo-xbps` to this repository using its own GitHub token; no cross-repository token is needed. Publishing requires the persistent RSA PEM Actions secret `VOID_REPO_SIGNING_KEY`. The workflow never generates a temporary key and rejects an unexpected change to the published public key. Verify the key independently before trusting the remote repository. The release contains the public key and SHA256SUMS. Older package files are retained while the signed repository index is updated last. The fixed release asset URL is the XBPS repository (not `releases/latest`):
+`./build.sh packages --distro void` builds XBPS packages in the official Void glibc-full OCI image (bootstrapping Bash with /bin/sh) after `./build.sh images`. The existing three-distro `all` target publishes test packages, images and the optional signed Nix cache to this repository's Releases. Void is tested independently by **Build and publish Void BSP (experimental)**, triggered by changes to BSP and package build inputs on main or manually. It publishes a signed, fixed prerelease `repo-xbps` to this repository using its own GitHub token; no cross-repository token is needed. Publishing requires the persistent RSA PEM Actions secret `VOID_REPO_SIGNING_KEY`. The workflow never generates a temporary key and rejects an unexpected change to the published public key. Verify the key independently before trusting the remote repository. The release contains the public key and SHA256SUMS. Older package files are retained while the signed repository index is updated last. The fixed release asset URL is the XBPS repository (not `releases/latest`):
 
 ```ini
-repository=https://github.com/PickaxeHit/linux-zhiyu-nix/releases/download/repo-xbps/
+repository=https://github.com/PickaxeHit/linux-zhiyu-test/releases/download/repo-xbps/
 ```
 
 The package set includes four kernel/firmware/image packages, the ABI-matched libcamera replacement (including GStreamer), QRTR, sensh, hexagonrpc, zhiyu-sensord, qcom-va-driver and qbootctl. The latter is built from the pinned upstream revision in deps/deps.json and is installed without enabling services or writing boot slots. The runit services are installed but not enabled. On the tablet, enable dbus and the three services with links from /etc/sv to /var/service. Disable iio-sensor-proxy if it would compete for the same D-Bus name. The image package never flashes partitions on installation: after checking the matching package set, explicitly run `sudo /usr/libexec/zhiyu/update-boot-images.sh` on the tablet. The first CI run checks package installation and dynamic linkage, not actual tablet hardware or sleep/resume.

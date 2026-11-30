@@ -12,8 +12,6 @@ on:
     secrets:
       NIX_CACHE_SIGNING_KEY:
         required: false
-      PACKAGE_PUBLISH_TOKEN:
-        required: false
   workflow_dispatch:
     inputs:
       build_run:
@@ -31,7 +29,8 @@ concurrency:
   group: publish-package-repositories
 
 env:
-  PACKAGE_REPOSITORY: PickaxeHit/linux-zhiyu-pkgs
+  PACKAGE_REPOSITORY: ${{ github.repository }}
+  RELEASE_TARGET: ${{ github.event.repository.default_branch }}
 
 jobs:
   require_source:
@@ -146,17 +145,16 @@ jobs:
             gh release upload "$tag" "$checksums" --clobber
             gh release edit "$tag" --prerelease=false --latest --notes-file image-release-notes.md
           else
-            gh release create "$tag" "${images[@]}" "$checksums" \
+            gh release create "$tag" "${images[@]}" "$checksums" --target "$RELEASE_TARGET" \
               --latest \
               --title "Zhiyu signed boot images" --notes-file image-release-notes.md
           fi
 
       - name: Generate indexes and publish package sources
         env:
-          GH_TOKEN: ${{ secrets.PACKAGE_PUBLISH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          : "${GH_TOKEN:?Set PACKAGE_PUBLISH_TOKEN with write access to the package repository}"
           scripts/mkrepos.sh debian out/pkgs out/repositories
           scripts/mkrepos.sh archlinuxarm out/pkgs out/repositories
           for distro in debian archlinuxarm; do
@@ -205,7 +203,7 @@ jobs:
               done <<< "$previous"
               gh release edit "$tag" --repo "$PACKAGE_REPOSITORY" --prerelease=false --latest=false --title "Zhiyu $label package repository" --notes "$notes"
             else
-              gh release create "$tag" --repo "$PACKAGE_REPOSITORY" "${packages[@]}" "${indexes[@]}" \
+              gh release create "$tag" --repo "$PACKAGE_REPOSITORY" --target "$RELEASE_TARGET" "${packages[@]}" "${indexes[@]}" \
                 --latest=false \
                 --title "Zhiyu $label package repository" \
                 --notes "$notes"
@@ -216,7 +214,7 @@ jobs:
       - name: Publish Fedora RPM repository
         if: hashFiles('out/fedora-rpms/*.rpm') != ''
         env:
-          GH_TOKEN: ${{ secrets.PACKAGE_PUBLISH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get install -y createrepo-c
           scripts/publish-fedora-rpms.sh out/fedora-rpms "$build_sha"
@@ -230,7 +228,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       actions: read
-      contents: read
+      contents: write
     steps:
       - name: Require the default branch
         env:
@@ -262,10 +260,8 @@ jobs:
         id: signing
         env:
           NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
-          PACKAGE_PUBLISH_TOKEN: ${{ secrets.PACKAGE_PUBLISH_TOKEN }}
         run: |
           if [[ -n "$NIX_CACHE_SIGNING_KEY" ]]; then
-            : "${PACKAGE_PUBLISH_TOKEN:?Set PACKAGE_PUBLISH_TOKEN with write access to the package repository}"
             echo 'enabled=true' >> "$GITHUB_OUTPUT"
           else
             echo '::notice::Cache publication skipped. NIX_CACHE_SIGNING_KEY is unset.'
@@ -286,7 +282,7 @@ jobs:
       - name: Sign and publish NARs and index
         if: steps.signing.outputs.enabled == 'true'
         env:
-          GH_TOKEN: ${{ secrets.PACKAGE_PUBLISH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
         run: |
           python3 scripts/nix-cache.py publish "$RUNNER_TEMP/nix-cache" \

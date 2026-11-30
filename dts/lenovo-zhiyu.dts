@@ -3951,6 +3951,12 @@
 			dmas = <0x72 0x04 0x72 0x05>;
 			dma-names = "rx", "tx";
 			iommus = <0x28 0x480 0x00 0x28 0x481 0x00>;
+			/*
+			 * QCE is shared with secure firmware and the Linux driver
+			 * is disabled. An unbound QCE keeps the memory interconnects
+			 * from dropping their initial bandwidth votes.
+			 */
+			status = "disabled";
 		};
 
 		hwlock@1f40000 {
@@ -7504,6 +7510,7 @@
 			phy-names = "ufsphy";
 			#reset-cells = <0x01>;
 			qcom,ice = <0x126>;
+			qcom,icc-sleep-floor-kbps = <819200>;
 			status = "okay";
 			vcc-supply = <0x127>;
 			vcc-max-microamp = <0x13d620>;
@@ -8067,7 +8074,8 @@
 			qcom,qmp = <0x7a>;
 			qcom,smem-states = <0x133 0x00>;
 			qcom,smem-state-names = "stop";
-			status = "disabled";
+			status = "okay";
+			firmware-name = "qcom/sm8750/cdsp.mdt", "qcom/sm8750/cdsp_dtb.mdt";
 
 			glink-edge {
 				interrupts-extended = <0x23 0x06 0x00 0x01>;

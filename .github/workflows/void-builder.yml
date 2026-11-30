@@ -2,17 +2,24 @@ name: Build and publish Void BSP (experimental)
 
 on:
   push:
-    branches: [nix-full]
+    branches: [main]
     paths:
       - '.github/workflows/void-builder.yml'
-      - 'containers/images.json'
-      - 'deps/deps.json'
-      - 'scripts/deps.py'
-      - 'scripts/run-package-container.sh'
-      - 'scripts/container-deps.sh'
-      - 'scripts/mkxbps.sh'
-      - 'scripts/package-void-extras.sh'
-      - 'scripts/void/**'
+      - '.gitmodules'
+      - 'kernel-source'
+      - 'libcamera/**'
+      - 'containers/**'
+      - 'deps/**'
+      - 'configs/**'
+      - 'dts/**'
+      - 'initramfs-src/**'
+      - 'keymint/**'
+      - 'sensors/**'
+      - 'licenses/**'
+      - 'scripts/**'
+      - 'build.sh'
+      - 'mk*img'
+      - 'avb-test-key.pem'
   workflow_dispatch:
     inputs:
       publish:
@@ -275,7 +282,7 @@ jobs:
             gh release upload "$tag" repo/aarch64-repodata --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes "$notes" --prerelease --latest=false
           else
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "${{ github.event.repository.default_branch }}" \
               --prerelease --latest=false --title "Void aarch64 BSP repository (experimental)" \
               --notes "$notes" repo/*
           fi
