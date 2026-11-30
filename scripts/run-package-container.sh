@@ -102,6 +102,10 @@ if [[ $BUILD_USERSPACE == true ]]; then
     while IFS= read -r name; do
         rm -f "$dest/$name-"$pattern "$dest/${name}_"$pattern
     done < <(python3 -c 'import json,sys; print("\n".join(json.load(open("deps/package-sources.json"))[sys.argv[1]]["published"]))' "$DISTRO")
+    if [[ $DISTRO == arch ]]; then
+        # Remove AUR packages produced by earlier BSP builds.
+        rm -f "$dest"/{qrtr,qbootctl,hexagonrpcd,qmic}-*.pkg.tar.zst
+    fi
 fi
 mv "${packages[@]}" "$dest/"
 # Each family gets independent provenance, even when rebuilt separately.
@@ -117,6 +121,11 @@ value={'image':sys.argv[3], 'image_id':x['Id'], 'repo_digests':x.get('RepoDigest
        'installed_packages':Path(sys.argv[2]).read_text().splitlines()}
 if sys.argv[5]:
     value['arch_port_bootstrap']=json.loads(sys.argv[5])
+aur = Path(sys.argv[2]).with_name('aur-sources.tsv')
+if aur.exists():
+    value['aur_sources'] = {name: {'version': version, 'commit': commit}
+                            for name, version, commit in
+                            (line.split('\t') for line in aur.read_text().splitlines())}
 for family, flag in [('kernel','BUILD_KERNEL'),('userspace','BUILD_USERSPACE')]:
     if os.environ[flag]=='true':
         record=dict(value)

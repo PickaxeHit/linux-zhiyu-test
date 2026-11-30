@@ -125,6 +125,7 @@ else: sys.exit(99)
             env=dict(os.environ,PATH=str(base/'bin')+':'+os.environ['PATH'],BUILD_KERNEL='false',BUILD_USERSPACE='true',CONTAINER_PULL='always',PKG_REVISION='123',ARCH_IMAGE='repo/mock:arch')
             (base/'out/pkgs/linux-zhiyu-images-older.deb').write_text('keep')
             (base/'out/pkgs/libcamera-zhiyu-stale.deb').write_text('remove')
+            (base/'out/pkgs/qrtr-1.2-1-aarch64.pkg.tar.zst').write_text('retired AUR package')
             for distro,engine in [('debian','docker'),('arch','podman'),('fedora','docker')]:
                 run('bash','scripts/run-package-container.sh',distro,cwd=base,env=dict(env,CONTAINER_ENGINE=engine))
                 metadata=json.loads((base/'out/package-environments'/distro/'userspace.json').read_text())
@@ -135,6 +136,7 @@ else: sys.exit(99)
             self.assertEqual(len(list((base/'out/rpms/aarch64').glob('*.rpm'))),6)
             self.assertTrue((base/'out/pkgs/linux-zhiyu-images-older.deb').exists())
             self.assertFalse((base/'out/pkgs/libcamera-zhiyu-stale.deb').exists())
+            self.assertFalse((base/'out/pkgs/qrtr-1.2-1-aarch64.pkg.tar.zst').exists())
             # Failed/wrong-architecture containers must not replace prior packages.
             before=sorted((base/'out/pkgs').iterdir())
             for extra in ({'MOCK_ARCH':'amd64'}, {'MOCK_FAIL':'1'}):

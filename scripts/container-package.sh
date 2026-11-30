@@ -20,7 +20,7 @@ if [[ $BUILD_KERNEL == true ]]; then
 fi
 if [[ $BUILD_USERSPACE == true ]]; then
     scripts/package-userspace.sh
-    if [[ $DISTRO == arch ]]; then cp /tmp/zhiyu-aur-output/*.pkg.tar.zst "$PACKAGE_OUT/"; fi
+    if [[ $DISTRO == arch ]]; then cp /tmp/zhiyu-aur-sources.tsv "$PACKAGE_OUT/aur-sources.tsv"; fi
 fi
 if [[ $DISTRO == fedora ]]; then
     mv "$PACKAGE_OUT"/aarch64/*.rpm "$PACKAGE_OUT/"

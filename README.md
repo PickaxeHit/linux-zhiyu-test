@@ -59,7 +59,7 @@ NixOS 请使用同一次 [Rootfs Builder 测试构建](https://github.com/Pickax
 4. 系统内安装有`qbootctl`，仅用于标记启动成功。在[PR#7](https://github.com/linux-msm/qbootctl/pull/7)或相关PR合并并同步至发行版前，请勿使用`qbootctl -s`切换槽位
 5. 若使用过程中出现严重问题请及时反馈
 ### 软件包来源
-发行版已有的软件包优先使用发行版提供的版本。BSP 自维护软件的源码版本由 `deps/deps.json` 锁定，Arch AUR 打包定义由 `deps/aur-lock.json` 锁定；具体分配见 `deps/package-sources.json`。Arch 软件包在签名的 Arch Port AArch64 bootstrap 容器中构建。
+发行版已有的软件包优先使用发行版提供的版本。BSP 自维护软件的源码版本由 `deps/deps.json` 锁定，具体分配见 `deps/package-sources.json`。Arch 软件包在签名的 Arch Port AArch64 bootstrap 容器中构建。AUR 软件包不由 BSP 分发；构建 sensh 时临时从 AUR 构建 qmic、qrtr，记录实际使用的版本及 PKGBUILD commit，sensh 元数据依赖构建时的 QRTR 上游版本。rootfs builder 负责 AUR 运行时包。
 ### 参考项目
 https://github.com/yzddmr6/xiaomipad-8pro-mainline
 

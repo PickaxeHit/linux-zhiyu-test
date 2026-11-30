@@ -26,7 +26,8 @@
       "hexagonrpcd"
     ],
     "aur_build_only": [
-      "qmic"
+      "qmic",
+      "qrtr"
     ],
     "locked": [
       "sensh",
@@ -35,9 +36,6 @@
     "published": {
       "libcamera-zhiyu": 1,
       "zhiyu-sensord": 1,
-      "qrtr": 1,
-      "qbootctl": 1,
-      "hexagonrpcd": 1,
       "sensh": 1,
       "qcom-va-driver": 1
     }

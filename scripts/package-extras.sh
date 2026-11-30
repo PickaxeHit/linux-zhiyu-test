@@ -40,10 +40,20 @@ if [[ $DISTRO == void ]]; then unset PKG_CONFIG_PATH CFLAGS LDFLAGS; fi
 install -Dm644 "$sensh/COPYING" "$stage/sensh/usr/share/licenses/sensh/COPYING"
 bash scripts/stage-license-notices.sh "$stage/sensh" sensh
 sensh_version=$(meson introspect "$build/sensh" --projectinfo | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+arch_deps='glibc protobuf-c'
+if [[ $DISTRO == arch ]]; then
+    read -r qrtr_name qrtr_pkgver < <(pacman -Q qrtr)
+    [[ $qrtr_name == qrtr && $qrtr_pkgver == *-* ]]
+    # Depend on the exact upstream pkgver (including epoch, if any), not
+    # the AUR packaging revision. Pacman permits pkgrel-only updates.
+    qrtr_version=${qrtr_pkgver%-*}
+    arch_deps+=" qrtr=$qrtr_version"
+    echo "sensh requires qrtr=$qrtr_version (built with $qrtr_pkgver)"
+fi
 PKG_NAME=sensh PKG_VERSION="$sensh_version" PKG_LICENSE=GPL-3.0-or-later \
     PKG_DESC='Qualcomm Sensor Core diagnostic shell' PKG_XBPS_QRTR=1 \
     PKG_DEB_DEPENDS='libc6, libqrtr1, libprotobuf-c1' \
-    PKG_ARCH_DEPENDS='glibc qrtr protobuf-c' \
+    PKG_ARCH_DEPENDS="$arch_deps" \
     scripts/emit-package.sh "$stage/sensh" "$PACKAGE_OUT"
 case $DISTRO in
     fedora)
