@@ -47,6 +47,12 @@ result = {'schema': 1, 'host_toolchain': toolchain, 'device': 'TB378FC', 'androi
           'package_revision': os.environ.get('PKG_REVISION','1'), 'source': source,
           'dependencies': manifest, 'artifacts': {str(f.relative_to(out)): {'sha256':sha(f),'size':f.stat().st_size}
           for f in files if f.is_file()}}
+if os.environ.get('GITHUB_RUN_ID'):
+    result['ci'] = {
+        'repository': os.environ.get('GITHUB_REPOSITORY'),
+        'run_id': os.environ['GITHUB_RUN_ID'],
+        'run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT'),
+    }
 result['package_environments'] = {
     str(f.relative_to(out/'package-environments').with_suffix('')): json.loads(f.read_text())
     for f in sorted((out/'package-environments').glob('*/*.json'))
@@ -60,7 +66,7 @@ if args.base:
     for name, metadata in base['artifacts'].items():
         if result['artifacts'].get(name) != metadata:
             raise SystemExit(f'Common artifact mismatch: {name}')
-    for key in ('source','dependencies','host_toolchain','kernel'):
+    for key in ('source','dependencies','host_toolchain','kernel','ci'):
         if key in base: result[key] = base[key]
     if 'kernel' in base and (out/'kernel-release').read_text().strip() != base['kernel']['release']:
         raise SystemExit('Kernel release mismatch')

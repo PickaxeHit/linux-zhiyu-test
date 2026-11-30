@@ -99,7 +99,7 @@ jobs:
       - name: Set build revision (shared across all jobs)
         id: revision
         run: |
-          value="$(TZ=Asia/Shanghai date +%Y%m%d).$((GITHUB_RUN_ID * 1000 + GITHUB_RUN_ATTEMPT))"
+          value="$(date -u +%Y%m%d.%H%M%S)"
           echo "value=$value" >> "$GITHUB_OUTPUT"
           echo "PKG_REVISION=$value" >> "$GITHUB_ENV"
       - name: Resolve dependency lock once

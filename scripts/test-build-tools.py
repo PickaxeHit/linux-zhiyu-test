@@ -17,18 +17,15 @@ class BuildTools(unittest.TestCase):
     def test_xbps_version(self):
         def version(upstream, revision, check=True):
             return run('bash', '-c', 'source scripts/void/version.sh; xbps_version "$1"', '_', upstream,
-                       cwd=ROOT, env=dict(os.environ, PKG_REVISION=revision, XBPS_REVISION=''),
+                       cwd=ROOT, env=dict(os.environ, PKG_REVISION=revision),
                        check=check)
-        self.assertEqual(version('0.8.0', '20261130.46343527893001').stdout.strip(),
-                         '0.8.0.20261130.46.343527893_1')
-        self.assertEqual(version('7.3.1-zhiyu+', '20261130.46343527893002').stdout.strip(),
-                         '7.3.1.zhiyup.20261130.46.343527893_2')
+        self.assertEqual(version('0.8.0', '20261130.033520').stdout.strip(),
+                         '0.8.0.20261130.033520_1')
+        self.assertEqual(version('7.3.1-zhiyu+', '20261130.000000').stdout.strip(),
+                         '7.3.1.zhiyup.20261130.000000_1')
         self.assertEqual(version('1.2', '1').stdout.strip(), '1.2_1')
-        self.assertEqual(version('1.2', '20261130.46999999999001').stdout.strip(),
-                         '1.2.20261130.46.999999999_1')
-        self.assertEqual(version('1.2', '20261130.47000000000001').stdout.strip(),
-                         '1.2.20261130.47.000000000_1')
         self.assertNotEqual(version('1.2', '2147483648', check=False).returncode, 0)
+        self.assertNotEqual(version('1.2', '20261130.46343527893001', check=False).returncode, 0)
 
     def test_dependency_lock_fetch_and_cache(self):
         with tempfile.TemporaryDirectory() as tmp:

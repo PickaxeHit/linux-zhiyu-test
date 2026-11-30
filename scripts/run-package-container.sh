@@ -74,7 +74,7 @@ if [[ $DISTRO == void ]]; then
     entryargs=(-ec 'xbps-install -Suy xbps; xbps-install -Suy; xbps-install -y bash; exec /bin/bash scripts/container-entry.sh')
 fi
 "$engine" run --rm --pull=never --platform linux/arm64 --user 0:0 \
-    -e DISTRO -e BUILD_KERNEL -e BUILD_USERSPACE -e PKG_REVISION -e XBPS_REVISION -e JOBS -e STRICT_LOCK \
+    -e DISTRO -e BUILD_KERNEL -e BUILD_USERSPACE -e PKG_REVISION -e JOBS -e STRICT_LOCK \
     -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e HOST_MAPPED_ROOT="$mapped" \
     -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e 'GIT_CONFIG_VALUE_0=*' \
     --volume "$volume" --workdir /work --entrypoint "$entrypoint" "$id" "${entryargs[@]}"
